@@ -1,0 +1,53 @@
+{
+  "name": "buefy-mcp",
+  "version": "0.0.1",
+  "description": "A lightweight, token-efficient local MCP server that exposes the full Buefy component documentation to any MCP‑compatible client (Cursor, Claude Desktop, Cline, Windsurf, etc.)",
+  "keywords": [
+    "mcp",
+    "mcp-tool",
+    "model-context-protocol",
+    "mcp-server",
+    "stdio",
+    "ai-tools",
+    "developer-tools",
+    "buefy",
+    "bulma",
+    "vue",
+    "vue3",
+    "vue-components",
+    "component-library",
+    "ui-components",
+    "documentation",
+    "component-docs",
+    "code-generation",
+    "llm",
+    "ai",
+    "copilot",
+    "cursor",
+    "cline",
+    "claude",
+    "local-server",
+    "npx"
+  ],
+  "license": "MIT",
+  "author": "Wesley Ford <wes@wesdevpro.com>",
+  "type": "module",
+  "main": "index.js",
+  "bin": {
+    "buefy-mcp": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "update-data": "node scripts/update-data.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "zod": "^3.25.0"
+  },
+  "files": [
+    "index.js",
+    "src/",
+    "data/mcp.txt"
+  ]
+}
