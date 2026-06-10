@@ -29,6 +29,10 @@
     "local-server",
     "npx"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/buefy/buefy-mcp"
+  },
   "license": "MIT",
   "author": "Wesley Ford <wes@wesdevpro.com>",
   "type": "module",
