@@ -39,7 +39,7 @@
   "scripts": {
     "start": "node index.js",
     "update-data": "node scripts/update-data.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build:test": "node --check index.js src/tools.js src/parser.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
