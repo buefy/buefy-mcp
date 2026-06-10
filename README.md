@@ -4,12 +4,12 @@ A lightweight, token-efficient local MCP server that exposes the full [Buefy 3](
 
 ## Tools
 
-| Tool | Description |
-|------|-------------|
-| `buefy_list_components` | List all 42 components with one-line descriptions |
-| `buefy_get_component` | Full docs for a component: props, events, slots, methods |
-| `buefy_search` | Search across all component docs by keyword |
-| `buefy_get_installation` | Installation and setup instructions |
+| Tool                     | Description                                              |
+| ------------------------ | -------------------------------------------------------- |
+| `buefy_list_components`  | List all 42 components with one-line descriptions        |
+| `buefy_get_component`    | Full docs for a component: props, events, slots, methods |
+| `buefy_search`           | Search across all component docs by keyword              |
+| `buefy_get_installation` | Installation and setup instructions                      |
 
 ## Setup
 
@@ -84,7 +84,7 @@ Add to `claude_desktop_config.json`:
 echo '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | node index.js
 
 # Get BButton docs
-echo '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"buefy_get_component","arguments":{"component_name":"BButton"}}}' | node index.js
+echo '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"buefy_get_component","argumentnpm {"component_name":"BButton"}}}' | node index.js
 
 # Interactive inspector
 npx @modelcontextprotocol/inspector node index.js
