@@ -1,0 +1,23 @@
+{
+  "buefyVersion": "3.1.0",
+  "repository": "https://github.com/buefy/buefy",
+  "ref": "v3.1.0",
+  "commit": "e34fba543b1a29a857e4ff80f60b3ad62e3dbdd4",
+  "generator": {
+    "commit": "05f39ac670737191cb9bd9448c49643dccbb746f",
+    "note": "generated from the v3.1.0 source with a newer generate-mcp, because the mcp.txt released in v3.1.0 is stale"
+  },
+  "files": {
+    "mcp.txt": {
+      "sha256": "6dac51b8110da6d54eb8d332e84908bfbd22a4ab97603f5f1dbb84cc139b6a7e",
+      "bytes": 151953
+    },
+    "examples.json": {
+      "sha256": "96a2e813078b60e182f127df1720c9b686659b17477dcf842faf003767777a59",
+      "bytes": 528644
+    }
+  },
+  "components": 44,
+  "subComponents": 17,
+  "examples": 257
+}

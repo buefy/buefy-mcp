@@ -1,0 +1,49 @@
+---
+description: Test fixture
+version: 9.8.7
+---
+
+# Buefy 3
+Fixture for parser tests.
+
+## Installation
+```sh
+npm install buefy
+```
+
+## Components
+
+### BAlpha
+The first component.
+
+#### Props
+| Prop | Type | Values | Default | Description |
+|---|---|---|---|---|
+| type | String | `is-primary`, `is-danger` | — | Type (color) of the alpha |
+| default | String \| Number | — | `null` | A prop named like a header word |
+| value | `Date \| Date[] \| null` | — | — | Escaped pipes inside a code span |
+
+#### Events
+| Event | Parameters | Description |
+|---|---|---|
+| change | `value: String\|Number` | Triggers on change |
+
+#### BAlphaItem
+
+#### Props
+| Prop | Type | Values | Default | Description |
+|---|---|---|---|---|
+| label | String | — | — | Item label |
+
+#### Slots
+| Slot | Props | Description |
+|---|---|---|
+| default | — | Item content |
+
+### BBeta
+The second component.
+
+#### Methods
+| Method | Parameters | Return | Description |
+|---|---|---|---|
+| focus | — | — | Focus the control |
