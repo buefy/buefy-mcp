@@ -1,6 +1,6 @@
 {
   "name": "buefy-mcp",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "A lightweight, token-efficient local MCP server that exposes the full Buefy component documentation to any MCP‑compatible client (Cursor, Claude Desktop, Cline, Windsurf, etc.)",
   "keywords": [
     "mcp",
@@ -29,29 +29,46 @@
     "local-server",
     "npx"
   ],
+  "homepage": "https://github.com/buefy/buefy-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/buefy/buefy-mcp/issues"
+  },
   "repository": {
     "type": "git",
-    "url": "https://github.com/buefy/buefy-mcp"
+    "url": "git+https://github.com/buefy/buefy-mcp.git"
   },
   "license": "MIT",
   "author": "Wesley Ford <wes@wesdevpro.com>",
+  "mcpName": "io.github.buefy/buefy-mcp",
   "type": "module",
   "main": "index.js",
   "bin": {
-    "buefy-mcp": "./index.js"
+    "buefy-mcp": "index.js"
+  },
+  "engines": {
+    "node": ">=22"
   },
   "scripts": {
     "start": "node index.js",
-    "update-data": "node scripts/update-data.js",
-    "build:test": "node --check index.js src/tools.js src/parser.js"
+    "check": "node scripts/check.js",
+    "test": "node --test --test-timeout=60000 \"test/*.test.js\"",
+    "test:pack": "node --test --test-timeout=300000 test/pack.integration.js",
+    "update-data": "node scripts/update-data.js"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "zod": "^3.25.0"
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.4.0"
   },
   "files": [
     "index.js",
     "src/",
-    "data/mcp.txt"
+    "data/mcp.txt",
+    "data/examples.json",
+    "data/meta.json",
+    "server.json",
+    "CHANGELOG.md"
   ]
 }

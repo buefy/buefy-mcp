@@ -1,42 +1,125 @@
 name: Publish to npm
 
+# Publishes with npm trusted publishing (OIDC): no npm token is stored in GitHub.
+# npmjs.com must list this repository and this workflow file (publish.yml) with
+# the `npm` environment as the package's trusted publisher.
+
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, e.g. v0.1.0
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
 
 jobs:
-  publish:
+  verify:
+    name: Verify release
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
-      id-token: write  # required for provenance
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 'lts/*'
-          registry-url: 'https://registry.npmjs.org'
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check tag, versions and branch
+        id: version
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag (vX.Y.Z)"; exit 1
+          fi
+          version=$(node -p "require('./package.json').version")
+          for file_version in \
+            "$(node -p "require('./server.json').version")" \
+            "$(node -p "require('./server.json').packages[0].version")" \
+            "$(node -p "require('./package-lock.json').version")"; do
+            if [ "$file_version" != "$version" ]; then
+              echo "::error::package.json, package-lock.json and server.json versions differ"; exit 1
+            fi
+          done
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::package.json version $version does not match tag $TAG"; exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$TAG is not on main"; exit 1
+          fi
+          if npm view "buefy-mcp@$version" version >/dev/null 2>&1; then
+            echo "::error::buefy-mcp@$version is already published"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run test:pack
+      - run: npm audit --omit=dev --audit-level=moderate
+      - run: npm audit signatures
 
-      - run: npm run build:test
+  publish:
+    name: Publish
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
 
-      - name: Validate version matches release tag
-        if: github.event_name == 'release'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Check npm supports trusted publishing (11.5.1 or later)
         run: |
-          PKG_VERSION=$(node -p "require('./package.json').version")
-          TAG_VERSION="${{ github.ref_name }}"
-          TAG_VERSION="${TAG_VERSION#v}"
-          if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
-            echo "Version mismatch: package.json=$PKG_VERSION, tag=$TAG_VERSION"
-            exit 1
-          fi
+          echo "node $(node -v), npm $(npm -v)"
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) { console.error("npm " + process.argv[1] + " is too old"); process.exit(1); }
+          ' "$(npm -v)"
 
-      - run: npm publish --provenance --access public
+      - run: npm ci --ignore-scripts
+
+      # Trusted publishing generates provenance automatically.
+      - run: npm publish --access public
+
+      - name: Verify the published package
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          for i in $(seq 1 30); do
+            npm view "buefy-mcp@$VERSION" version >/dev/null 2>&1 && break
+            sleep 10
+          done
+          test "$(npm view "buefy-mcp@$VERSION" version)" = "$VERSION"
+          test -n "$(npm view "buefy-mcp@$VERSION" dist.attestations.provenance.predicateType)"
+          dir=$(mktemp -d) && cd "$dir"
+          npm init -y >/dev/null
+          npm install "buefy-mcp@$VERSION" --no-audit --no-fund
+          npm audit signatures

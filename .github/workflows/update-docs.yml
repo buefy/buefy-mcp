@@ -1,0 +1,69 @@
+name: Update Buefy docs
+
+# Checks for a new Buefy release and opens a pull request with the updated
+# docs. It never merges or publishes. Pull requests opened with GITHUB_TOKEN do
+# not start CI on their own: close and reopen the pull request to run it.
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Buefy release tag or commit SHA (default: latest release)'
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: update-docs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Update data/
+        id: update
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          if [ -n "$REF" ]; then npm run update-data -- --ref "$REF"; else npm run update-data; fi
+          echo "version=$(node -p "require('./data/meta.json').buefyVersion")" >> "$GITHUB_OUTPUT"
+          echo "ref=$(node -p "require('./data/meta.json').ref")" >> "$GITHUB_OUTPUT"
+
+      - name: Test the new docs
+        run: |
+          npm run check
+          npm test
+
+      - uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          branch: chore/update-buefy-docs
+          delete-branch: true
+          add-paths: data/
+          commit-message: 'chore: update bundled Buefy docs to ${{ steps.update.outputs.version }}'
+          title: 'chore: update bundled Buefy docs to ${{ steps.update.outputs.version }}'
+          body: |
+            Updates `data/` to Buefy ${{ steps.update.outputs.version }} (`${{ steps.update.outputs.ref }}`), downloaded and validated by `npm run update-data`. See `data/meta.json` for the source commit and checksums.
+
+            Before merging:
+            - [ ] Close and reopen this pull request so CI runs
+            - [ ] Review the diff of `data/mcp.txt` for removed or renamed components
+            - [ ] Add an entry to `CHANGELOG.md`
+          labels: documentation

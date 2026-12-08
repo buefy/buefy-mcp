@@ -1,38 +1,32 @@
 #!/usr/bin/env node
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
-import { z } from 'zod';
-import { listComponents, getComponent, searchComponents, getInstallation } from './src/tools.js';
+// buefy-mcp: stdio MCP server for the Buefy 3 docs. stdout carries only MCP
+// protocol messages; diagnostics go to stderr.
+import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { getData } from './src/parser.js';
+import { createServer } from './src/server.js';
 
-const server = new McpServer({ name: 'buefy-mcp', version: '0.0.1' });
+try {
+  // Load the bundled docs up front so a broken install fails at startup, not on the first call.
+  getData();
+} catch (error) {
+  console.error(`buefy-mcp: cannot load the bundled Buefy documentation: ${error.message}`);
+  process.exit(1);
+}
 
-server.tool(
-  'buefy_list_components',
-  'List all Buefy 3 components with one-line descriptions. Call this first to discover available components.',
-  {},
-  async () => ({ content: [{ type: 'text', text: listComponents() }] })
-);
+const handle = serveStdio(createServer, {
+  onerror: error => console.error(`buefy-mcp: ${error.message}`),
+});
 
-server.tool(
-  'buefy_get_component',
-  'Get full documentation (props, events, slots, methods) for a specific Buefy 3 component. Case-insensitive; partial name match supported (e.g. "button", "autocomplete").',
-  { component_name: z.string().describe('Component name, e.g. "BButton", "autocomplete", "table"') },
-  async ({ component_name }) => ({ content: [{ type: 'text', text: getComponent({ component_name }) }] })
-);
+let closing = false;
+async function shutdown() {
+  if (closing) return;
+  closing = true;
+  try {
+    await handle.close();
+  } finally {
+    process.exit(0);
+  }
+}
 
-server.tool(
-  'buefy_search',
-  'Search across all Buefy 3 component documentation (names, descriptions, props, events, slots). Returns matching components ranked by relevance with snippets.',
-  { query: z.string().describe('Search terms, e.g. "file upload", "date picker", "v-model"') },
-  async ({ query }) => ({ content: [{ type: 'text', text: searchComponents({ query }) }] })
-);
-
-server.tool(
-  'buefy_get_installation',
-  'Get Buefy 3 installation and setup instructions: npm install, global plugin registration, and individual component import patterns.',
-  {},
-  async () => ({ content: [{ type: 'text', text: getInstallation() }] })
-);
-
-const transport = new StdioServerTransport();
-await server.connect(transport);
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);

@@ -1,0 +1,83 @@
+name: Bug report
+description: The MCP server fails to start, crashes, or a tool returns something wrong.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. If a component's documentation is wrong (a prop, default or event), use **Documentation is wrong** instead.
+
+  - type: input
+    id: server-version
+    attributes:
+      label: buefy-mcp version
+      description: The `buefy_get_version` tool reports it, or run `npm view buefy-mcp version`.
+      placeholder: e.g. 0.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: node-version
+    attributes:
+      label: Node.js version
+      description: Output of `node -v`.
+      placeholder: e.g. v24.11.0
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g. Windows 11, macOS 15, Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and version
+      placeholder: e.g. Claude Code 2.3, Claude Desktop, Cursor, VS Code
+    validations:
+      required: true
+
+  - type: textarea
+    id: config
+    attributes:
+      label: Server configuration
+      description: The `buefy` entry from your client's MCP configuration.
+      render: json
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which tool was called, with which arguments? A prompt that reproduces it also helps.
+      placeholder: |
+        1. Call buefy_get_component with {"component_name": "..."}
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the tool output or the error from your client's MCP log.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: ai
+    attributes:
+      label: AI disclosure
+      description: See [Use of AI](https://github.com/buefy/buefy-mcp/blob/main/CONTRIBUTING.md#use-of-ai).
+      options:
+        - label: AI was used to help write this report, and I have reproduced the problem myself.

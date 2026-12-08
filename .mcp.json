@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "buefy-dev": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["index.js"]
+    }
+  }
+}
