@@ -197,6 +197,18 @@ export async function updateData(options = {}) {
   const commit = options.commit ?? (await resolveCommit(fetchImpl, ref));
   log(`Buefy ${ref} → commit ${commit}`);
 
+  // The bundled data may have been generated out of tree from this exact commit
+  // (see --local); downloading the release's own, possibly stale, copy would
+  // only replace it with something older.
+  const metaFile = join(dataDir, 'meta.json');
+  if (!local && existsSync(metaFile)) {
+    const current = JSON.parse(readFileSync(metaFile, 'utf8'));
+    if (current.commit === commit) {
+      log(`data/ already comes from ${ref} (${commit}); nothing to do.`);
+      return { changed: false, meta: current };
+    }
+  }
+
   const files = {};
   for (const { upstream, local: name, max } of FILES) {
     files[name] = local

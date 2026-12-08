@@ -11,6 +11,7 @@ const EXAMPLES = readFileSync(new URL('../data/examples.json', import.meta.url),
 const VERSION = DOCS.match(/^version: (\S+)$/m)[1];
 const TAG = `v${VERSION}`;
 const SHA = 'a'.repeat(40);
+const NEXT_SHA = 'c'.repeat(40);
 const sha256 = text => createHash('sha256').update(text).digest('hex');
 
 /** Docs and examples without one component, as an upstream release that removed it would look. */
@@ -36,11 +37,11 @@ function fakeFetch(routes) {
   return impl;
 }
 
-const upstream = ({ docs = DOCS, examples = EXAMPLES, tag = TAG } = {}) => ({
+const upstream = ({ docs = DOCS, examples = EXAMPLES, tag = TAG, sha = SHA } = {}) => ({
   '/releases/latest': new Response(JSON.stringify({ tag_name: tag })),
-  [`/commits/${tag}`]: new Response(SHA),
-  [`/${SHA}/mcp.txt`]: new Response(docs),
-  [`/${SHA}/mcp-examples.json`]: new Response(examples),
+  [`/commits/${tag}`]: new Response(sha),
+  [`/${sha}/mcp.txt`]: new Response(docs),
+  [`/${sha}/mcp-examples.json`]: new Response(examples),
 });
 
 let dataDir;
@@ -91,10 +92,28 @@ describe('updateData', () => {
   });
 
   it('changes nothing when the content is the same', async () => {
+    const local = mkdtempSync(join(tmpdir(), 'buefy-mcp-local-'));
+    try {
+      writeFileSync(join(local, 'mcp.txt'), DOCS);
+      writeFileSync(join(local, 'mcp-examples.json'), EXAMPLES);
+      const options = { ref: TAG, commit: SHA, local, generatorCommit: 'b'.repeat(40), dataDir, fetch: fakeFetch({}), log: quiet };
+      assert.equal((await updateData(options)).changed, true);
+      const before = snapshot();
+      assert.equal((await updateData(options)).changed, false);
+      assert.deepEqual(snapshot(), before);
+    } finally {
+      rmSync(local, { recursive: true, force: true });
+    }
+  });
+
+  it('does not download again when data/ already comes from that commit', async () => {
     await updateData({ ref: TAG, dataDir, fetch: fakeFetch(upstream()), log: quiet });
     const before = snapshot();
-    const { changed } = await updateData({ ref: TAG, dataDir, fetch: fakeFetch(upstream()), log: quiet });
+    // Even if the release's own copy is stale, the bundled data is kept.
+    const fetch = fakeFetch(upstream({ docs: DOCS.replace(`version: ${VERSION}`, 'version: 0.0.1') }));
+    const { changed } = await updateData({ ref: TAG, dataDir, fetch, log: quiet });
     assert.equal(changed, false);
+    assert.ok(!fetch.calls.some(c => c.url.includes('raw.githubusercontent.com')));
     assert.deepEqual(snapshot(), before);
   });
 
@@ -126,57 +145,57 @@ describe('updateData', () => {
       assert.rejects(updateData({ dataDir, log: quiet, ...options }), err => err instanceof UpdateError && pattern.test(err.message));
 
     it('HTTP errors', async () => {
-      const routes = upstream();
-      routes[`/${SHA}/mcp.txt`] = new Response('gone', { status: 404 });
+      const routes = upstream({ sha: NEXT_SHA });
+      routes[`/${NEXT_SHA}/mcp.txt`] = new Response('gone', { status: 404 });
       await rejects({ ref: TAG, fetch: fakeFetch(routes) }, /HTTP 404/);
     });
 
     it('network errors and timeouts', async () => {
-      const routes = upstream();
-      routes[`/${SHA}/mcp.txt`] = () => Promise.reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
+      const routes = upstream({ sha: NEXT_SHA });
+      routes[`/${NEXT_SHA}/mcp.txt`] = () => Promise.reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError'));
       await rejects({ ref: TAG, fetch: fakeFetch(routes) }, /request to .* failed: .*timeout/);
     });
 
     it('malformed documents', async () => {
-      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ docs: 'x'.repeat(20_000) })) }, /invalid documentation: missing "version:"/);
+      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ sha: NEXT_SHA, docs: 'x'.repeat(20_000) })) }, /invalid documentation: missing "version:"/);
     });
 
     it('malformed examples', async () => {
-      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ examples: '{' + ' '.repeat(2_000) })) }, /invalid documentation/);
+      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ sha: NEXT_SHA, examples: '{' + ' '.repeat(2_000) })) }, /invalid documentation/);
     });
 
     it('empty or truncated responses', async () => {
-      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ docs: '' })) }, /mcp\.txt: unexpected size 0 bytes/);
+      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ sha: NEXT_SHA, docs: '' })) }, /mcp\.txt: unexpected size 0 bytes/);
     });
 
     it('oversized responses', async () => {
-      const routes = upstream();
-      routes[`/${SHA}/mcp.txt`] = new Response(DOCS, { headers: { 'content-length': '50000000' } });
+      const routes = upstream({ sha: NEXT_SHA });
+      routes[`/${NEXT_SHA}/mcp.txt`] = new Response(DOCS, { headers: { 'content-length': '50000000' } });
       await rejects({ ref: TAG, fetch: fakeFetch(routes) }, /too large/);
     });
 
     it('a version that does not match the requested tag', async () => {
-      await rejects({ ref: 'v9.9.9', fetch: fakeFetch(upstream({ tag: 'v9.9.9' })) }, new RegExp(`documentation is for ${VERSION}, but v9\\.9\\.9`));
+      await rejects({ ref: 'v9.9.9', fetch: fakeFetch(upstream({ sha: NEXT_SHA, tag: 'v9.9.9' })) }, new RegExp(`documentation is for ${VERSION}, but v9\\.9\\.9`));
     });
 
     it('examples for another version', async () => {
       const examples = JSON.stringify({ ...JSON.parse(EXAMPLES), version: '0.0.1' });
-      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ examples })) }, /does not match documentation version/);
+      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ sha: NEXT_SHA, examples })) }, /does not match documentation version/);
     });
 
     it('component removal', async () => {
-      await rejects({ ref: TAG, fetch: fakeFetch(upstream(withoutComponent('BTree'))) }, /would be removed: BTree/);
+      await rejects({ ref: TAG, fetch: fakeFetch(upstream({ sha: NEXT_SHA, ...withoutComponent('BTree') })) }, /would be removed: BTree/);
     });
 
     it('invalid refs, without any request', async () => {
-      const fetch = fakeFetch(upstream());
+      const fetch = fakeFetch(upstream({ sha: NEXT_SHA }));
       await rejects({ ref: 'main', fetch }, /must be a release tag/);
       await rejects({ ref: '../../evil', fetch }, /must be a release tag/);
       assert.equal(fetch.calls.length, 0);
     });
 
     it('unresolvable refs', async () => {
-      const routes = upstream();
+      const routes = upstream({ sha: NEXT_SHA });
       routes[`/commits/${TAG}`] = new Response('<html>');
       await rejects({ ref: TAG, fetch: fakeFetch(routes) }, /cannot resolve/);
     });
@@ -188,7 +207,7 @@ describe('updateData', () => {
 
   it('accepts component removal when allowed', async () => {
     await updateData({ ref: TAG, dataDir, fetch: fakeFetch(upstream()), log: quiet });
-    const { meta } = await updateData({ ref: TAG, dataDir, fetch: fakeFetch(upstream(withoutComponent('BTree'))), allowRemoval: true, log: quiet });
+    const { meta } = await updateData({ ref: TAG, dataDir, fetch: fakeFetch(upstream({ sha: NEXT_SHA, ...withoutComponent('BTree') })), allowRemoval: true, log: quiet });
     assert.equal(meta.components, JSON.parse(readFileSync(new URL('../data/meta.json', import.meta.url), 'utf8')).components - 1);
   });
 
