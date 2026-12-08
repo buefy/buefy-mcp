@@ -25,6 +25,8 @@ export async function connect({ serverPath = SERVER, cwd, clientOptions } = {}) 
   return client;
 }
 
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export const text = result => result.content.map(c => c.text).join('\n');
 
 /** Runs the standard tool checks against a connected client. */
@@ -44,7 +46,7 @@ export async function checkTools(client) {
     buefy_search: [{ query: 'file upload' }, /\*\*BUpload\*\*/],
     buefy_get_installation: [{}, /npm install buefy/],
     buefy_get_examples: [{ component_name: 'BButton', example: 'sizes' }, /```vue/],
-    buefy_get_version: [{}, new RegExp(`buefy-mcp server: ${pkg.version.replace(/\./g, '\\.')}`)],
+    buefy_get_version: [{}, new RegExp(`buefy-mcp server: ${escapeRegExp(pkg.version)}`)],
   };
   for (const [name, [args, pattern]] of Object.entries(calls)) {
     const result = await client.callTool({ name, arguments: args });

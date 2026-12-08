@@ -14,6 +14,11 @@ describe('splitRow', () => {
     assert.deepEqual(splitRow('| value | `Date \\| null` | x |'), ['value', '`Date | null`', 'x']);
   });
 
+  it('unescapes backslashes, including one at the end of a cell', () => {
+    assert.deepEqual(splitRow('| a\\\\b | ends with \\\\ |'), ['a\\b', 'ends with \\']);
+    assert.deepEqual(splitRow('| path\\\\ | \\\\\\| |'), ['path\\', '\\|']);
+  });
+
   it('keeps empty cells', () => {
     assert.deepEqual(splitRow('| a |  | c |'), ['a', '', 'c']);
   });

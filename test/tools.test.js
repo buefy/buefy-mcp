@@ -212,7 +212,8 @@ describe('buefy_get_examples', () => {
     const byTitle = getExamples({ component_name: 'BButton', example: 'Sizes' });
     assert.equal(byId.text, byTitle.text);
     assert.match(byId.text, /```vue\n<template>/);
-    assert.match(byId.text, /github\.com\/buefy\/buefy\/blob\/[0-9a-f]{40}\/packages\/docs\/.+\.vue/);
+    const { meta } = getData();
+    assert.ok(byId.text.includes(`: ${meta.repository}/blob/${meta.commit}/packages/docs/`), 'links the source at the bundled commit');
   });
 
   it('returns the verbatim source', () => {

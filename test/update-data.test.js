@@ -113,7 +113,7 @@ describe('updateData', () => {
     const fetch = fakeFetch(upstream({ docs: DOCS.replace(`version: ${VERSION}`, 'version: 0.0.1') }));
     const { changed } = await updateData({ ref: TAG, dataDir, fetch, log: quiet });
     assert.equal(changed, false);
-    assert.ok(!fetch.calls.some(c => c.url.includes('raw.githubusercontent.com')));
+    assert.ok(!fetch.calls.some(c => new URL(c.url).hostname === 'raw.githubusercontent.com'));
     assert.deepEqual(snapshot(), before);
   });
 

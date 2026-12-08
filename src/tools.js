@@ -24,7 +24,7 @@ const error = text => ({ text, isError: true });
 
 // ── Formatting ───────────────────────────────────────────────────────────────
 
-const escapeCell = cell => cell.replace(/\|/g, '\\|');
+const escapeCell = cell => cell.replace(/\\/g, '\\\\').replace(/\|/g, '\\|');
 
 function formatTable(table) {
   const header = `| ${table.columns.join(' | ')} |`;

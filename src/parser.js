@@ -29,19 +29,22 @@ export class DocsError extends Error {
   name = 'DocsError';
 }
 
-/** Splits a Markdown table row on unescaped pipes and unescapes `\|` inside cells. */
+/** Splits a Markdown table row on unescaped pipes and unescapes `\|` and `\\` inside cells. */
 export function splitRow(line) {
   const cells = [];
   let cell = '';
   const text = line.trim();
+  let endsWithPipe = false;
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
-    if (ch === '\\' && text[i + 1] === '|') {
-      cell += '|';
+    endsWithPipe = false;
+    if (ch === '\\' && (text[i + 1] === '|' || text[i + 1] === '\\')) {
+      cell += text[i + 1];
       i++;
     } else if (ch === '|') {
       cells.push(cell);
       cell = '';
+      endsWithPipe = true;
     } else {
       cell += ch;
     }
@@ -49,7 +52,7 @@ export function splitRow(line) {
   cells.push(cell);
   // A row starts and ends with a pipe, which leaves an empty first and last cell.
   if (text.startsWith('|')) cells.shift();
-  if (text.endsWith('|') && !text.endsWith('\\|')) cells.pop();
+  if (endsWithPipe) cells.pop();
   return cells.map(c => c.trim());
 }
 
