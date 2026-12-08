@@ -1,6 +1,6 @@
 {
   "name": "buefy-mcp",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "A lightweight, token-efficient local MCP server that exposes the full Buefy component documentation to any MCP‑compatible client (Cursor, Claude Desktop, Cline, Windsurf, etc.)",
   "keywords": [
     "mcp",

@@ -3,7 +3,7 @@
   "name": "io.github.buefy/buefy-mcp",
   "title": "Buefy",
   "description": "Offline Buefy 3 (Vue 3) component docs: props, events, slots, methods and examples.",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "websiteUrl": "https://github.com/buefy/buefy-mcp#readme",
   "repository": {
     "url": "https://github.com/buefy/buefy-mcp",
@@ -14,7 +14,7 @@
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "buefy-mcp",
-      "version": "0.0.1",
+      "version": "0.1.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
