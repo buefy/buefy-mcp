@@ -66,4 +66,4 @@ jobs:
             - [ ] Close and reopen this pull request so CI runs
             - [ ] Review the diff of `data/mcp.txt` for removed or renamed components
             - [ ] Add an entry to `CHANGELOG.md`
-          labels: dependencies
+          labels: documentation

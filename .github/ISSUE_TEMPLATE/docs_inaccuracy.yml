@@ -1,0 +1,49 @@
+name: Documentation is wrong
+description: A component's props, events, slots, methods or examples are wrong or missing in the tool output.
+labels: [documentation, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The component documentation is generated from the Buefy repository and is never edited here. If the [Buefy docs site](https://buefy.org/documentation) is wrong too, the fix belongs in [buefy/buefy](https://github.com/buefy/buefy/issues); we will move or link this issue.
+
+  - type: input
+    id: component
+    attributes:
+      label: Component
+      placeholder: e.g. BTable, BTableColumn
+    validations:
+      required: true
+
+  - type: input
+    id: buefy-version
+    attributes:
+      label: Bundled Buefy version
+      description: Reported by the `buefy_get_version` tool.
+      placeholder: e.g. 3.1.0
+    validations:
+      required: true
+
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong or missing?
+      description: Quote the tool output, and say what it should be.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: A link to the Buefy source or docs, or a reproduction, that shows the correct behavior.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: ai
+    attributes:
+      label: AI disclosure
+      description: See [Use of AI](https://github.com/buefy/buefy-mcp/blob/main/CONTRIBUTING.md#use-of-ai).
+      options:
+        - label: AI was used to help write this report, and I have checked the evidence myself.

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Bug in a Buefy component
+    url: https://github.com/buefy/buefy/issues
+    about: Component bugs belong in the Buefy repository. Use this repository only for problems with the MCP server.
+  - name: Ask a question
+    url: https://github.com/buefy/.github/discussions/categories/q-a
+    about: Usage questions go in Discussions.
+  - name: Report a security vulnerability
+    url: https://github.com/buefy/.github/security/policy
+    about: Do not report vulnerabilities in public issues; see the security policy.

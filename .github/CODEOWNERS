@@ -1,0 +1,6 @@
+# Default reviewers for every change.
+* @wesdevpro
+
+# Release and publishing configuration.
+/.github/workflows/ @wesdevpro
+/server.json @wesdevpro
